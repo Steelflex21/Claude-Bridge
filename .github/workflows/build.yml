@@ -32,10 +32,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Package model-widget EHPK
-        run: cd model-widget && zip -r ../model-widget.ehpk . && cd ..
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm install
+        working-directory: model-switcher-app
+
+      - run: npm install -g @evenrealities/evenhub-cli
+
+      - name: Build web app
+        run: npm run build
+        working-directory: model-switcher-app
+
+      - name: Pack EHPK
+        run: evenhub pack app.json dist -o claude-model-switcher.ehpk
+        working-directory: model-switcher-app
 
       - uses: actions/upload-artifact@v4
         with:
-          name: model-widget-ehpk
-          path: model-widget.ehpk
+          name: claude-model-switcher-ehpk
+          path: model-switcher-app/claude-model-switcher.ehpk

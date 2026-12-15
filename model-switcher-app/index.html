@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Model Switcher</title>
+  <style>
+    body { font-family: sans-serif; padding: 24px; max-width: 480px; margin: 0 auto; }
+    h1 { font-size: 1.3rem; }
+    #status { margin-top: 12px; padding: 10px; border-radius: 6px; background: #f0f0f0; }
+    p { font-size: 0.9rem; color: #555; }
+  </style>
+</head>
+<body>
+  <h1>Claude Model Switcher</h1>
+  <div id="status">Loading…</div>
+  <p>Swipe left or right on your G2 to cycle between Haiku, Sonnet, and Opus. The glasses display shows the active model and what it's best for.</p>
+  <p>Requires Claude Bridge running on this phone (port 3010).</p>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

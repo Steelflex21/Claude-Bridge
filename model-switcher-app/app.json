@@ -1,0 +1,16 @@
+{
+  "package_id": "com.steelflex21.claudemodelswitcher",
+  "name": "Claude Model",
+  "version": "1.0.0",
+  "edition": "202601",
+  "min_sdk_version": "0.0.14",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Connects to Claude Bridge on this phone to read and switch the active AI model.",
+      "whitelist": ["http://127.0.0.1:3010"]
+    }
+  ],
+  "supported_languages": ["en"]
+}
