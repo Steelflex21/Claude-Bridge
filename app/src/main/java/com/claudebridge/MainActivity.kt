@@ -43,6 +43,8 @@ class MainActivity : Activity() {
     private lateinit var maxCharsEt: EditText
     private lateinit var ccFlagsEt: EditText
     private lateinit var extraEt: EditText
+    private lateinit var relayEt: EditText
+    private lateinit var relayStatusTv: TextView
     private lateinit var confirmSw: Switch
     private lateinit var lanSw: Switch
     private lateinit var autoSw: Switch
@@ -113,6 +115,11 @@ class MainActivity : Activity() {
         autoSw = switch("Start when the phone boots", Prefs.autostart)
         col.addView(text("Claude Code flags (lets it use the phone tools and Termux without asking each time)", small = true))
         ccFlagsEt = edit(Prefs.claudeCodeFlags, Prefs.DEFAULT_CC_FLAGS)
+        header("Dashboard B widget relay")
+        col.addView(text("Address of your Cloudflare relay Worker. Claude Bridge sends your agenda, messages and music there so the Dashboard B widget can show them. Leave empty to turn this off.", small = true))
+        relayEt = edit(Prefs.relayUrl, "https://dashboard-relay.yourname.workers.dev")
+        relayStatusTv = text("", small = true)
+        col.addView(relayStatusTv)
         row(button("Save & restart") { save() }, button("Stop server") {
             AgentService.stop(this)
             col.postDelayed({ refresh() }, 600)
@@ -128,6 +135,7 @@ class MainActivity : Activity() {
         row(button("Send") {
             val q = testEt.text.toString().trim()
             if (q.isEmpty()) return@button
+            testEt.setText("")
             testOut.text = "…"
             thread {
                 val r = Agent.handle(q, emptyList(), Prefs.budgetSec * 1000L)
@@ -165,6 +173,7 @@ class MainActivity : Activity() {
         Prefs.autostart = autoSw.isChecked
         Prefs.claudeCodeFlags = ccFlagsEt.text.toString()
         Prefs.extraInstructions = extraEt.text.toString()
+        Prefs.relayUrl = relayEt.text.toString()
         AgentService.restart(this)
         toast("Saved")
         col.postDelayed({ refresh() }, 800)
@@ -210,11 +219,12 @@ class MainActivity : Activity() {
         }
         val runtime = mutableListOf(
             Manifest.permission.SEND_SMS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR,
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
         )
         if (Build.VERSION.SDK_INT >= 33) runtime.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = runtime.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        permRow("Texts, calls, contacts, location, notifications", missing.isEmpty(), null) {
+        permRow("Texts, calls, contacts, calendar, location, notifications", missing.isEmpty(), null) {
             requestPermissions(missing.toTypedArray(), 1)
         }
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
@@ -238,6 +248,7 @@ class MainActivity : Activity() {
         })
 
         logTv.text = EventLog.text()
+        relayStatusTv.text = "Relay: " + Relay.status
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
