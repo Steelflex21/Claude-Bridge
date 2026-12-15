@@ -1,11 +1,11 @@
-name: Build APK
+name: Build
 
 on:
   push:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,3 +26,16 @@ jobs:
         with:
           name: ClaudeBridge-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+  build-ehpk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package model-widget EHPK
+        run: cd model-widget && zip -r ../model-widget.ehpk . && cd ..
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-widget-ehpk
+          path: model-widget.ehpk
