@@ -1,0 +1,32 @@
+{
+  "layout": "layout.json",
+  "interval": {
+    "seconds": 30
+  },
+  "data": {
+    "interval": 30,
+    "endpoint": "http://127.0.0.1:3010/model-data",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:3010/model-data"
+    },
+    "responseMap": {
+      "header": "$.header",
+      "tagline": "$.tagline",
+      "all_models": "$.all_models"
+    }
+  },
+  "defaultData": {
+    "config": {},
+    "response": {
+      "header": "AI Model: Sonnet 4.6",
+      "tagline": "General assistant. Best balance of speed and capability. Default.",
+      "all_models": "> Sonnet 4.6\n  General assistant. Best balance of speed and capability.\n\n  Opus 4.7\n  Complex reasoning, coding, long analysis. Smartest but slower.\n\n  Haiku 4.5\n  Quick tasks: timers, weather, SMS, simple questions. Fastest response."
+    }
+  },
+  "bindings": {
+    "header": { "from": "data.header" },
+    "tagline": { "from": "data.tagline" },
+    "all_models": { "from": "data.all_models" }
+  }
+}

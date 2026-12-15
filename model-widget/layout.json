@@ -1,0 +1,50 @@
+{
+  "card": {
+    "containerTotalNum": 2,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "header",
+        "xPosition": 16,
+        "yPosition": 12,
+        "width": 320,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 2,
+        "containerName": "tagline",
+        "xPosition": 16,
+        "yPosition": 48,
+        "width": 320,
+        "height": 224,
+        "content": ""
+      }
+    ],
+    "imageObject": []
+  },
+  "expanded": {
+    "containerTotalNum": 2,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "header",
+        "xPosition": 16,
+        "yPosition": 12,
+        "width": 544,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 2,
+        "containerName": "all_models",
+        "xPosition": 16,
+        "yPosition": 48,
+        "width": 544,
+        "height": 224,
+        "content": ""
+      }
+    ],
+    "imageObject": []
+  }
+}
