@@ -105,7 +105,7 @@ object Termux {
             "export DISABLE_AUTOUPDATER=1 USE_BUILTIN_RIPGREP=0; " +
             "mkdir -p ~/claude-bridge && cd ~/claude-bridge; " +
             "command -v claude >/dev/null || { echo 'NOT_INSTALLED' >&2; exit 127; }; " +
-            "set -- \"\$1\" --output-format json --model \"\$5\" --strict-mcp-config --mcp-config \"\$2\" " +
+            "set -- \"\$1\" --output-format json --strict-mcp-config --mcp-config \"\$2\" " +
             "--append-system-prompt \"\$3\" \${4:+--resume \"\$4\"} \$6; " +
             "exec claude -p \"\$@\""
         val r = exec(
