@@ -66,6 +66,13 @@ object Prefs {
     var extraInstructions: String
         get() = s("extra", "")
         set(v) = put("extra", v)
+    var relayUrl: String
+        get() = s("relayUrl", "")
+        set(v) = put("relayUrl", v.trim())
+}
+
+object Relay {
+    val status: String get() = if (Prefs.relayUrl.isBlank()) "off" else "on"
 }
 
 object EventLog {
