@@ -30,8 +30,6 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import com.flighthud.companion.FlightHudEngine
-import com.flighthud.companion.LocalServer
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.text.SimpleDateFormat
@@ -260,7 +258,7 @@ class MainActivity : Activity() {
         note("Open Flight HUD in the Even app and paste this into \"Companion token\".")
         fhTokenTv = text("", 14f, mono = true).also { card.addView(it) }
         row(button("Copy token") { copy(fh.core().token()) }, button("New token") {
-            fh.core().store.put("token", com.flighthud.companion.App.newToken())
+            fh.core().store.put("token", FlightHudPrefs.newToken())
             refresh()
             toast("The old token no longer works. Paste the new one into Flight HUD.")
         })

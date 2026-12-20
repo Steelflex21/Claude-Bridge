@@ -1,4 +1,4 @@
-package com.flighthud.companion;
+package com.claudebridge;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -6,8 +6,8 @@ import android.content.SharedPreferences;
 import java.security.SecureRandom;
 
 /** Process-wide singletons + SharedPreferences-backed store. */
-public final class App {
-  private App() {}
+public final class FlightHudPrefs {
+  private FlightHudPrefs() {}
   private static Core core;
 
   public static synchronized Core core(Context ctx) {

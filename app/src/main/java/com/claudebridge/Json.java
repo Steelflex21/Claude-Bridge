@@ -1,4 +1,4 @@
-package com.flighthud.companion;
+package com.claudebridge;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

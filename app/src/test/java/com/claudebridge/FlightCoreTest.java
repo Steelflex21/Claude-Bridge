@@ -1,11 +1,11 @@
-package com.flighthud.companion;
+package com.claudebridge;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import com.flighthud.companion.Json.JArr;
-import com.flighthud.companion.Json.JObj;
+import com.claudebridge.Json.JArr;
+import com.claudebridge.Json.JObj;
 
 import java.io.InputStream;
 import java.io.OutputStream;

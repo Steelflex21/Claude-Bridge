@@ -1,4 +1,4 @@
-package com.flighthud.companion;
+package com.claudebridge;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -29,7 +29,7 @@ public final class FlightHudEngine {
   public Class<?> openActivity;
   public int smallIcon = android.R.drawable.ic_dialog_alert;
 
-  private FlightHudEngine(Context ctx) { this.ctx = ctx; this.core = App.core(ctx); }
+  private FlightHudEngine(Context ctx) { this.ctx = ctx; this.core = FlightHudPrefs.core(ctx); }
 
   public Core core() { return core; }
   public boolean isRunning() { return server != null && server.isRunning(); }

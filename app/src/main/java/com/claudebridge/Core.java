@@ -1,7 +1,7 @@
-package com.flighthud.companion;
+package com.claudebridge;
 
-import com.flighthud.companion.Json.JArr;
-import com.flighthud.companion.Json.JObj;
+import com.claudebridge.Json.JArr;
+import com.claudebridge.Json.JObj;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;

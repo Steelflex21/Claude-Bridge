@@ -1,4 +1,4 @@
-package com.flighthud.companion;
+package com.claudebridge;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;

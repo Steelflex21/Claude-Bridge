@@ -12,7 +12,6 @@ import android.os.Build
 import android.os.IBinder
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import com.flighthud.companion.FlightHudEngine
 import fi.iki.elonen.NanoHTTPD
 import java.net.InetSocketAddress
 import java.net.Socket
