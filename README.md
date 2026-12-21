@@ -81,4 +81,4 @@ The Flight HUD tab powers the *Flight HUD* Even Hub app on your G2. That app cov
 - The Activity box has a fixed height and scrolls on its own, so you scroll up inside it for older messages. It stays at the newest message unless you've scrolled up.
 - **Try it here** sits directly under Activity, and typed follow-ups keep the context of the last few messages.
 - Long-press any message to copy it. **Copy all** and **Clear** are above the box.
-- **Connect the Even app** moved into **Settings**, which collapses with the arrow in its header and remembers whether it's open.
+- **Connect the Even app**, **What Claude can control** and **Claude Code setup** are inside **Settings** (3.2.1), which collapses with the arrow in its header and remembers whether it's open.

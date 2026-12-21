@@ -117,8 +117,6 @@ class MainActivity : Activity() {
         target = page
         serverCard()
         modelCard()
-        permissionsCard()
-        termuxCard()
         settingsCard()
         relayCard()
         chatCard()
@@ -357,15 +355,17 @@ class MainActivity : Activity() {
         note("Changes apply to your next request, with no restart. By voice: \"switch to Opus\", \"use Haiku\", \"which model\".")
     }
 
+    /** Part of Settings. */
     private fun permissionsCard() {
-        newCard("What Claude can control")
+        section("What Claude can control")
         permBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         card.addView(permBox)
         note("A phone locked with a PIN can't be unlocked by any app. For hands-free use, look for Extend Unlock (Smart Lock) in your lock screen settings and add your glasses as a trusted device.")
     }
 
+    /** Part of Settings. */
     private fun termuxCard() {
-        newCard("Claude Code setup")
+        section("Claude Code setup")
         note("Uses your Claude plan. Install Termux from F-Droid, open it, and run these one at a time:")
         val setup = "pkg update && pkg install -y nodejs git ripgrep procps\n" +
             "npm install -g @anthropic-ai/claude-code@2.1.112\n" +
@@ -387,7 +387,7 @@ class MainActivity : Activity() {
 
     private fun settingsCard() {
         newCard("Settings", collapseKey = "settings_collapsed")
-        label("Connect the Even app")
+        section("Connect the Even app", first = true)
         note("In the Even app, open the custom agent settings in Even AI and enter this URL and token.")
         urlBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         card.addView(urlBox)
@@ -398,9 +398,10 @@ class MainActivity : Activity() {
             refresh()
             toast("The old token no longer works. Put the new one in the Even app.")
         })
-        divider()
+        permissionsCard()
+        termuxCard()
 
-        label("Behavior")
+        section("Behavior")
         val confirm = switch("Ask before sending, calling, buying or deleting", Prefs.confirmActions)
         note("The app holds these until you say yes. A text or call you fully dictate (\"text Sam I'm on my way\") goes straight out.")
         val coding = switch("Let Claude run commands in Termux", Prefs.codingTools)
@@ -587,6 +588,12 @@ class MainActivity : Activity() {
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
+    }
+
+    /** A sub-heading inside a card, with a thin line above it unless it's the first. */
+    private fun section(title: String, first: Boolean = false) {
+        if (!first) divider()
+        card.addView(text(title, 16f, bold = true).apply { setPadding(0, dp(if (first) 6 else 4), 0, dp(4)) })
     }
 
     private fun divider() {
