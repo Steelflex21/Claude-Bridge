@@ -100,18 +100,46 @@ object Prefs {
         set(v) = put("tasks", v)
 }
 
+/**
+ * The Activity feed: your messages, Claude's replies (in full) and system events, oldest first.
+ * add() is for system events; user() and claude() are chat messages.
+ */
 object EventLog {
-    private val lines = ArrayDeque<String>()
+    enum class Kind { USER, CLAUDE, EVENT }
+    class Entry(val seq: Long, val time: Long, val kind: Kind, val text: String, val via: String)
+
+    private val entries = ArrayDeque<Entry>()
+    private var seq = 0L
     private val fmt = SimpleDateFormat("HH:mm:ss", Locale.US)
     @Volatile var listener: (() -> Unit)? = null
 
-    fun add(msg: String) {
-        synchronized(lines) {
-            lines.addLast(fmt.format(Date()) + "  " + msg.replace('\n', ' ').take(300))
-            while (lines.size > 150) lines.removeFirst()
+    private fun push(kind: Kind, text: String, via: String = "") {
+        synchronized(entries) {
+            entries.addLast(Entry(++seq, System.currentTimeMillis(), kind, text, via))
+            while (entries.size > 200) entries.removeFirst()
         }
         listener?.invoke()
     }
 
-    fun text(): String = synchronized(lines) { lines.toList().asReversed().joinToString("\n") }
+    /** A system event (server started, tool used, errors). Kept short. */
+    fun add(msg: String) = push(Kind.EVENT, msg.trim().take(500))
+
+    /** Something you said or typed. [via] is where it came from, e.g. "Even app" or "Typed here". */
+    fun user(msg: String, via: String) = push(Kind.USER, msg.trim().take(8000), via)
+
+    /** Claude's reply, in full. */
+    fun claude(msg: String, via: String = "") = push(Kind.CLAUDE, msg.trim().take(20000), via)
+
+    fun snapshot(): List<Entry> = synchronized(entries) { entries.toList() }
+
+    fun clear() {
+        synchronized(entries) { entries.clear() }
+        listener?.invoke()
+    }
+
+    /** Plain-text copy of the whole feed, oldest first. */
+    fun text(): String = snapshot().joinToString("\n\n") {
+        val who = when (it.kind) { Kind.USER -> "You"; Kind.CLAUDE -> "Claude"; Kind.EVENT -> "·" }
+        "${fmt.format(Date(it.time))} $who: ${it.text}"
+    }
 }

@@ -74,3 +74,11 @@ The Flight HUD tab powers the *Flight HUD* Even Hub app on your G2. That app cov
   3. Add your flight number in Flight HUD.
 - **Alerts:** gate changes, delays, boarding, bag-drop cutoff and time to leave arrive as Claude Bridge notifications, so the Even app mirrors them to the glasses when Claude Bridge is allowed in its notification settings.
 - **Code:** the Flight HUD engine lives in `app/src/main/java/com/flighthud/companion/`. It's plain Java with no extra dependencies.
+
+## 3.2.0: Activity chat
+
+- **Activity** is now a chat. Your messages, from the glasses or typed here, sit between Claude's replies, which are shown in full. Smaller grey lines mark system events like server starts and tool use.
+- The Activity box has a fixed height and scrolls on its own, so you scroll up inside it for older messages. It stays at the newest message unless you've scrolled up.
+- **Try it here** sits directly under Activity, and typed follow-ups keep the context of the last few messages.
+- Long-press any message to copy it. **Copy all** and **Clear** are above the box.
+- **Connect the Even app** moved into **Settings**, which collapses with the arrow in its header and remembers whether it's open.

@@ -20,6 +20,7 @@ import android.app.NotificationManager
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -74,7 +75,13 @@ class MainActivity : Activity() {
     private lateinit var tokenTv: TextView
     private lateinit var permBox: LinearLayout
     private lateinit var relayTv: TextView
-    private lateinit var logTv: TextView
+    // Activity (chat) section
+    private lateinit var chatScroll: ScrollView
+    private lateinit var chatList: LinearLayout
+    private lateinit var chatEmpty: TextView
+    private lateinit var chatStatus: TextView
+    private val rendered = ArrayDeque<Pair<Long, View>>()
+    private val clock = SimpleDateFormat("h:mm a", Locale.US)
 
     private val night get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     private val cBg get() = if (night) 0xFF1A1917.toInt() else 0xFFF6F4EF.toInt()
@@ -110,13 +117,11 @@ class MainActivity : Activity() {
         target = page
         serverCard()
         modelCard()
-        tryCard()
-        evenCard()
         permissionsCard()
         termuxCard()
         settingsCard()
         relayCard()
-        logCard()
+        chatCard()
 
         target = flightPage
         flightStatusCard()
@@ -318,8 +323,8 @@ class MainActivity : Activity() {
 
     private val flightTick = object : Runnable {
         override fun run() {
-            if (tab == "flighthud") refreshFlight()
-            ui.postDelayed(this, 3000)
+            if (tab == "flighthud") refreshFlight() else updateChatStatus()
+            ui.postDelayed(this, if (tab == "flighthud") 3000 else 1000)
         }
     }
 
@@ -352,37 +357,6 @@ class MainActivity : Activity() {
         note("Changes apply to your next request, with no restart. By voice: \"switch to Opus\", \"use Haiku\", \"which model\".")
     }
 
-    private fun tryCard() {
-        newCard("Try it here")
-        val q = field("", "What's on my calendar today?", lines = 2)
-        val out = text("", 15f)
-        row(button("Send", true) {
-            val s = q.text.toString().trim()
-            if (s.isEmpty()) return@button
-            q.setText("")
-            out.text = "Working…"
-            thread {
-                val r = Agent.handle(s, emptyList(), Prefs.budgetSec * 1000L)
-                runOnUiThread { out.text = r; refresh() }
-            }
-        }, button("Stop task") { out.text = if (Agent.cancel()) "Stopped." else "Nothing is running." })
-        card.addView(out)
-    }
-
-    private fun evenCard() {
-        newCard("Connect the Even app")
-        note("In the Even app, open the custom agent settings in Even AI and enter this URL and token.")
-        urlBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        card.addView(urlBox)
-        label("Token")
-        tokenTv = text("", 14f, mono = true).also { card.addView(it) }
-        row(button("Copy token") { copy(Prefs.token) }, button("New token") {
-            Prefs.token = Prefs.newToken("cb_")
-            refresh()
-            toast("The old token no longer works. Put the new one in the Even app.")
-        })
-    }
-
     private fun permissionsCard() {
         newCard("What Claude can control")
         permBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -412,7 +386,21 @@ class MainActivity : Activity() {
     }
 
     private fun settingsCard() {
-        newCard("Settings")
+        newCard("Settings", collapseKey = "settings_collapsed")
+        label("Connect the Even app")
+        note("In the Even app, open the custom agent settings in Even AI and enter this URL and token.")
+        urlBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        card.addView(urlBox)
+        label("Token")
+        tokenTv = text("", 14f, mono = true).also { card.addView(it) }
+        row(button("Copy token") { copy(Prefs.token) }, button("New token") {
+            Prefs.token = Prefs.newToken("cb_")
+            refresh()
+            toast("The old token no longer works. Put the new one in the Even app.")
+        })
+        divider()
+
+        label("Behavior")
         val confirm = switch("Ask before sending, calling, buying or deleting", Prefs.confirmActions)
         note("The app holds these until you say yes. A text or call you fully dictate (\"text Sam I'm on my way\") goes straight out.")
         val coding = switch("Let Claude run commands in Termux", Prefs.codingTools)
@@ -472,16 +460,144 @@ class MainActivity : Activity() {
         row(button("Copy write key") { copy(Prefs.relayWriteKey) }, button("Copy read key") { copy(Prefs.relayReadKey) })
     }
 
-    private fun logCard() {
+    /**
+     * Activity: a fixed-height, scrollable chat of your messages (from the Even app or typed here),
+     * Claude's full replies, and small system events. "Try it here" sits right below it.
+     */
+    private fun chatCard() {
         newCard("Activity")
-        logTv = text("", 12f, mono = true).also { card.addView(it) }
+        val tools = LinearLayout(this).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
+        tools.addView(text("Long-press a message to copy it", 12f, cSoft), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        tools.addView(link("Copy all") { copy(EventLog.text()) })
+        tools.addView(link("Clear") { EventLog.clear() })
+        card.addView(tools, lp())
+
+        chatList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }
+        chatEmpty = text("No messages yet. Talk to Claude through your glasses, or type below.", 14f, cSoft).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(40), dp(12), dp(40))
+        }
+        chatList.addView(chatEmpty, lp())
+        chatScroll = ScrollView(this).apply {
+            background = round(cBg, 12)
+            isVerticalScrollBarEnabled = true
+            addView(chatList)
+            // Let this box scroll on its own inside the page instead of the page grabbing the swipe.
+            setOnTouchListener { v, e ->
+                val holding = e.actionMasked != MotionEvent.ACTION_UP && e.actionMasked != MotionEvent.ACTION_CANCEL
+                v.parent.requestDisallowInterceptTouchEvent(holding)
+                false
+            }
+        }
+        val height = (resources.displayMetrics.heightPixels * 0.55f).toInt()
+        card.addView(chatScroll, LinearLayout.LayoutParams(MATCH_PARENT, height).apply { topMargin = dp(6) })
+        chatStatus = text("", 13f, cSoft).apply { visibility = View.GONE }
+        card.addView(chatStatus, lp())
+
+        label("Try it here")
+        val q = field("", "What's on my calendar today?", lines = 2)
+        row(button("Send", true) {
+            val msg = q.text.toString().trim()
+            if (msg.isEmpty()) return@button
+            q.setText("")
+            val history = chatHistory()
+            EventLog.user(msg, "Typed here")
+            updateChatStatus()
+            thread {
+                val r = Agent.handle(msg, history, Prefs.budgetSec * 1000L)
+                EventLog.claude(r)
+                runOnUiThread { refresh() }
+            }
+        }, button("Stop task") { if (!Agent.cancel()) toast("Nothing is running.") else updateChatStatus() })
+        renderChat()
+    }
+
+    /** The last few chat turns, so typed follow-ups ("and tomorrow?") have context. */
+    private fun chatHistory(): List<Pair<String, String>> =
+        EventLog.snapshot().filter { it.kind != EventLog.Kind.EVENT }.takeLast(8)
+            .map { (if (it.kind == EventLog.Kind.USER) "user" else "assistant") to it.text }
+
+    /** Adds new feed entries as views, drops ones the log has forgotten, and keeps you at the bottom. */
+    private fun renderChat() {
+        val all = EventLog.snapshot()
+        val first = all.firstOrNull()?.seq ?: Long.MAX_VALUE
+        while (rendered.isNotEmpty() && rendered.first().first < first) chatList.removeView(rendered.removeFirst().second)
+        val atBottom = rendered.isEmpty() || chatScroll.scrollY + chatScroll.height >= chatList.height - dp(60)
+        val last = rendered.lastOrNull()?.first ?: 0L
+        var added = false
+        for (e in all) if (e.seq > last) {
+            val v = entryView(e)
+            chatList.addView(v, lp())
+            rendered.addLast(e.seq to v)
+            added = true
+        }
+        chatEmpty.visibility = if (all.isEmpty()) View.VISIBLE else View.GONE
+        if (added && atBottom) chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+        updateChatStatus()
+    }
+
+    private fun entryView(e: EventLog.Entry): View {
+        val time = clock.format(Date(e.time))
+        if (e.kind == EventLog.Kind.EVENT) {
+            return text("$time · ${e.text}", 12f, cSoft).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(4), dp(12), dp(4))
+                setOnLongClickListener { copy(e.text); true }
+            }
+        }
+        val mine = e.kind == EventLog.Kind.USER
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (mine) Gravity.END else Gravity.START
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        val who = if (mine) "You" else "Claude"
+        val meta = listOf(who, e.via, time).filter { it.isNotBlank() }.joinToString(" · ")
+        box.addView(text(meta, 12f, cSoft).apply { setPadding(dp(6), 0, dp(6), dp(2)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        val bubble = TextView(this).apply {
+            text = e.text
+            textSize = 15f
+            setTextColor(if (mine) Color.WHITE else cText)
+            setLineSpacing(0f, 1.2f)
+            background = round(if (mine) cAccent else cCard, 16)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            maxWidth = (resources.displayMetrics.widthPixels * 0.72f).toInt()
+            setOnLongClickListener { copy(e.text); true }
+        }
+        box.addView(bubble, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        return box
+    }
+
+    private fun updateChatStatus() {
+        if (!::chatStatus.isInitialized) return
+        val st = Agent.status
+        chatStatus.visibility = if (st == "Idle") View.GONE else View.VISIBLE
+        chatStatus.text = "Claude is working… ${st.removePrefix("Working ")}"
+    }
+
+    private fun link(s: String, onClick: () -> Unit) = TextView(this).apply {
+        text = s
+        textSize = 14f
+        setTextColor(cAccent)
+        setTypeface(typeface, Typeface.BOLD)
+        setPadding(dp(10), dp(8), dp(4), dp(8))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    private fun divider() {
+        card.addView(View(this).apply { setBackgroundColor(cField) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { topMargin = dp(14); bottomMargin = dp(4) })
     }
 
     // ------------------------------------------------------------------ state
 
     override fun onResume() {
         super.onResume()
-        EventLog.listener = { runOnUiThread { logTv.text = EventLog.text() } }
+        EventLog.listener = { runOnUiThread { renderChat() } }
         AgentService.onChange = { runOnUiThread { refresh() } }
         refresh()
         ui.post(flightTick)
@@ -539,7 +655,7 @@ class MainActivity : Activity() {
         }
         permissions()
         relayTv.text = Relay.status
-        logTv.text = EventLog.text()
+        renderChat()
         refreshFlight()
     }
 
@@ -610,14 +726,47 @@ class MainActivity : Activity() {
 
     private fun round(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(r).toFloat() }
 
-    private fun newCard(title: String) {
-        card = LinearLayout(this).apply {
+    /**
+     * Starts a new card. With [collapseKey], the title becomes a tap-to-collapse header with an arrow,
+     * and the open/closed state is remembered.
+     */
+    private fun newCard(title: String, collapseKey: String? = null) {
+        val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = round(cCard, 14)
             setPadding(dp(16), dp(14), dp(16), dp(16))
-            addView(text(title, 18f, bold = true))
         }
-        target.addView(card, lp().apply { bottomMargin = dp(12) })
+        target.addView(outer, lp().apply { bottomMargin = dp(12) })
+        if (collapseKey == null) {
+            outer.addView(text(title, 18f, bold = true))
+            card = outer
+            return
+        }
+        val prefs = getPreferences(MODE_PRIVATE)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val arrow = text("", 16f, cSoft)
+        val header = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(36)
+            isClickable = true
+            isFocusable = true
+        }
+        header.addView(text(title, 18f, bold = true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        header.addView(arrow)
+        fun show(collapsed: Boolean) {
+            body.visibility = if (collapsed) View.GONE else View.VISIBLE
+            arrow.text = if (collapsed) "▼" else "▲"
+            header.contentDescription = "$title, " + if (collapsed) "collapsed, tap to expand" else "expanded, tap to collapse"
+        }
+        show(prefs.getBoolean(collapseKey, true))
+        header.setOnClickListener {
+            val collapsed = body.visibility == View.VISIBLE
+            prefs.edit().putBoolean(collapseKey, collapsed).apply()
+            show(collapsed)
+        }
+        outer.addView(header, lp())
+        outer.addView(body, lp())
+        card = body
     }
 
     private fun text(s: String, size: Float = 15f, color: Int = cText, bold: Boolean = false, mono: Boolean = false) = TextView(this).apply {

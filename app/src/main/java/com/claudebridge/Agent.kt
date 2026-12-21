@@ -189,7 +189,7 @@ object Agent {
                 if (job.backgrounded && !job.cancelled) {
                     pendingResult = r
                     Notifier.result(ctx, r)
-                    EventLog.add("Background task done → $r")
+                    EventLog.claude(r, "Finished in the background")
                 }
             }
             job.done.countDown()
