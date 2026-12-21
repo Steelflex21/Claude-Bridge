@@ -107,7 +107,7 @@ class ApiServer(private val appCtx: android.content.Context, host: String, port:
 
         if (!stream) {
             val reply = Agent.handle(userText, history, budgetMs)
-            EventLog.claude(reply)
+            if (reply.isNotBlank()) EventLog.claude(reply)
             return json(Response.Status.OK, completion(model, reply))
         }
 
@@ -129,7 +129,7 @@ class ApiServer(private val appCtx: android.content.Context, host: String, port:
                     if (worker.isAlive) send(": keep-alive\n\n")
                 }
                 val reply = result.get() ?: "Sorry, something went wrong."
-                EventLog.claude(reply)
+                if (reply.isNotBlank()) EventLog.claude(reply)
                 send(sse(chunk(id, model, JSONObject().put("content", reply), null)))
                 send(sse(chunk(id, model, JSONObject(), "stop")))
                 send("data: [DONE]\n\n")

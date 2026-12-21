@@ -59,10 +59,14 @@ object Prefs {
         get() = b("autostart", true)
         set(v) = putB("autostart", v)
 
-    /** How long a request waits for the answer before replying "working on it". */
+    /** How long a request waits for the answer before it's sent later as a notification instead. */
     var budgetSec: Int
         get() = i("budgetSec", 30)
         set(v) = putI("budgetSec", v.coerceIn(5, 120))
+    /** Off (default): a long task replies with nothing and the answer arrives as a notification. On: replies "On it…". */
+    var announceWait: Boolean
+        get() = b("announceWait", false)
+        set(v) = putB("announceWait", v)
     var maxReplyChars: Int
         get() = i("maxReplyChars", 600)
         set(v) = putI("maxReplyChars", v.coerceIn(80, 5000))

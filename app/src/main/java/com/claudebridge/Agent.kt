@@ -203,7 +203,8 @@ object Agent {
             job.result?.let { return it }
             job.backgrounded = true
         }
-        return "On it. This will take a bit; I'll send a notification when it's done, or ask me for status."
+        // By default say nothing: the real answer arrives as a notification (which the Even app shows on the glasses).
+        return if (Prefs.announceWait) "On it. This will take a bit; I'll send a notification when it's done, or ask me for status." else ""
     }
 
     private fun runTurn(job: Job, history: List<Pair<String, String>>): String {

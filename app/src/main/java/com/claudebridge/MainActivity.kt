@@ -406,8 +406,10 @@ class MainActivity : Activity() {
         note("The app holds these until you say yes. A text or call you fully dictate (\"text Sam I'm on my way\") goes straight out.")
         val coding = switch("Let Claude run commands in Termux", Prefs.codingTools)
         note("Needed for coding. The confirmation check can't see inside Termux commands, so turn this off if you don't code by voice.")
-        label("Seconds to wait before answering \"On it\"")
+        label("Seconds to wait for an answer")
         val budget = field(Prefs.budgetSec.toString(), "30", number = true)
+        note("If Claude takes longer, the answer comes as a notification, which the Even app shows on your glasses.")
+        val announce = switch("Say \"On it\" when a task takes longer", Prefs.announceWait)
         label("Longest reply, in characters")
         val maxChars = field(Prefs.maxReplyChars.toString(), "600", number = true)
         label("Extra instructions for Claude")
@@ -431,6 +433,7 @@ class MainActivity : Activity() {
             Prefs.confirmActions = confirm.isChecked
             Prefs.codingTools = coding.isChecked
             Prefs.budgetSec = budget.text.toString().toIntOrNull() ?: 30
+            Prefs.announceWait = announce.isChecked
             Prefs.maxReplyChars = maxChars.text.toString().toIntOrNull() ?: 600
             Prefs.extraInstructions = extra.text.toString()
             Prefs.port = p
@@ -503,7 +506,7 @@ class MainActivity : Activity() {
             updateChatStatus()
             thread {
                 val r = Agent.handle(msg, history, Prefs.budgetSec * 1000L)
-                EventLog.claude(r)
+                if (r.isNotBlank()) EventLog.claude(r)
                 runOnUiThread { refresh() }
             }
         }, button("Stop task") { if (!Agent.cancel()) toast("Nothing is running.") else updateChatStatus() })
