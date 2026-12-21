@@ -482,16 +482,10 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(40), dp(12), dp(40))
         }
         chatList.addView(chatEmpty, lp())
-        chatScroll = ScrollView(this).apply {
+        chatScroll = InnerScrollView(this).apply {
             background = round(cBg, 12)
             isVerticalScrollBarEnabled = true
             addView(chatList)
-            // Let this box scroll on its own inside the page instead of the page grabbing the swipe.
-            setOnTouchListener { v, e ->
-                val holding = e.actionMasked != MotionEvent.ACTION_UP && e.actionMasked != MotionEvent.ACTION_CANCEL
-                v.parent.requestDisallowInterceptTouchEvent(holding)
-                false
-            }
         }
         val height = (resources.displayMetrics.heightPixels * 0.55f).toInt()
         card.addView(chatScroll, LinearLayout.LayoutParams(MATCH_PARENT, height).apply { topMargin = dp(6) })
@@ -856,3 +850,31 @@ class MainActivity : Activity() {
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 }
+
+/**
+ * A ScrollView that can scroll inside the page's own ScrollView. It claims the swipe as soon as a
+ * finger lands anywhere in it (even on a message bubble, which would otherwise take the touch),
+ * so the page doesn't steal it. When the box is scrolled to its top or bottom, a swipe further in
+ * that direction is handed back to the page.
+ */
+class InnerScrollView(ctx: android.content.Context) : ScrollView(ctx) {
+    private var lastY = 0f
+
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                lastY = e.y
+                parent?.requestDisallowInterceptTouchEvent(canScrollVertically(1) || canScrollVertically(-1))
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dy = e.y - lastY // > 0: finger moving down, content scrolls toward the top
+                lastY = e.y
+                val canGo = if (dy > 0) canScrollVertically(-1) else if (dy < 0) canScrollVertically(1) else true
+                parent?.requestDisallowInterceptTouchEvent(canGo)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> parent?.requestDisallowInterceptTouchEvent(false)
+        }
+        return super.dispatchTouchEvent(e)
+    }
+}
+

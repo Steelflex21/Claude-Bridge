@@ -15,8 +15,8 @@ android {
         applicationId = "com.claudebridge"
         minSdk = 30
         targetSdk = 34
-        versionCode = 7
-        versionName = "3.2.1"
+        versionCode = 8
+        versionName = "3.2.2"
     }
 
     signingConfigs {
